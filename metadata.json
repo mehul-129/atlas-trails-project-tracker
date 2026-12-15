@@ -1,0 +1,6 @@
+{
+  "name": "Atlas Trails — Project & Event Operations Tracker",
+  "description": "Internal project and event operations tracker for Atlas Trails to manage upcoming, ongoing, and completed tours, team workload, financials, and business performance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
