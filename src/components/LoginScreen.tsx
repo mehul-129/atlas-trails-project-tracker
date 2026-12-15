@@ -1,11 +1,53 @@
-import { useState } from 'react';
-import { ArrowRight, Compass, Lock, ShieldCheck } from 'lucide-react';
-import { signInWithGoogle } from '../lib/firebase.ts';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Compass, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
+import {
+  resolveRedirectSignIn,
+  signInWithGoogle,
+  signInWithGoogleRedirect,
+} from '../lib/firebase.ts';
 import { BrandMark } from './BrandMark.tsx';
+
+function formatAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  const rawMessage = err instanceof Error ? err.message : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  switch (code) {
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in popup. Allow popups for this site, use the redirect sign-in option below, or open the app in a new tab.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'The Google sign-in window closed before completing. If your browser or embedded preview is blocking popups/third-party cookies, open the app in a new tab below and sign in there.';
+    case 'auth/unauthorized-domain':
+      return `This domain (${host}) is not authorized for Firebase sign-in. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`;
+    case 'auth/operation-not-allowed':
+      return 'Google Sign-In is not enabled for this Firebase project. Enable the Google provider in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/network-request-failed':
+      return 'Network request to Google Authentication failed. Check your connection or disable strict tracking/ad blockers and try again.';
+    default:
+      return rawMessage || 'Google sign-in was cancelled or failed. Please try again.';
+  }
+}
 
 export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isEmbedded, setIsEmbedded] = useState(false);
+  const [currentUrl, setCurrentUrl] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setIsEmbedded(window.self !== window.top);
+      setCurrentUrl(window.location.href);
+    }
+
+    resolveRedirectSignIn().catch((err: unknown) => {
+      setError(formatAuthError(err));
+    });
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setError('');
@@ -13,11 +55,32 @@ export function LoginScreen() {
     try {
       await signInWithGoogle();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Google sign-in was cancelled or failed. Please try again.';
-      setError(msg);
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      if (code === 'auth/popup-blocked' && typeof window !== 'undefined' && window.self === window.top) {
+        try {
+          await signInWithGoogleRedirect();
+          return;
+        } catch (redirectErr: unknown) {
+          setError(formatAuthError(redirectErr));
+          return;
+        }
+      }
+      setError(formatAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRedirectSignIn = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err: unknown) {
+      setError(formatAuthError(err));
       setLoading(false);
     }
   };
@@ -104,7 +167,7 @@ export function LoginScreen() {
               {error && (
                 <p
                   role="alert"
-                  className="p-3 rounded-lg bg-[#9E2A2B]/10 border border-[#9E2A2B]/30 text-xs font-medium text-[#9E2A2B]"
+                  className="p-3 rounded-lg bg-[#9E2A2B]/10 border border-[#9E2A2B]/30 text-xs font-medium text-[#9E2A2B] leading-relaxed"
                 >
                   {error}
                 </p>
@@ -119,6 +182,29 @@ export function LoginScreen() {
                 <span>{loading ? 'Signing in...' : 'Continue with Google'}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
+
+              <div className="flex flex-col items-center gap-2 pt-1 text-center">
+                {isEmbedded && currentUrl ? (
+                  <a
+                    href={currentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E352E] hover:text-[#C45D28] underline underline-offset-2"
+                  >
+                    <span>Popup blocked or blank? Open app in a new tab to sign in</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleRedirectSignIn}
+                    className="text-xs font-medium text-[#6C5A4E] hover:text-[#2A1F1A] underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                  >
+                    Popup not working? Sign in with page redirect instead
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
