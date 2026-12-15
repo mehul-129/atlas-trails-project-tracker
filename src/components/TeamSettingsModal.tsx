@@ -5,7 +5,6 @@ import { TEAM_BADGE_COLORS, getInitials } from '../utils/formatters';
 
 interface TeamSettingsModalProps {
   isOpen: boolean;
-  userEmail: string;
   teamMembers: TeamMember[];
   onClose: () => void;
   onAddTeamMember: (member: TeamMember) => Promise<void>;
@@ -15,7 +14,6 @@ interface TeamSettingsModalProps {
 
 export function TeamSettingsModal({
   isOpen,
-  userEmail,
   teamMembers,
   onClose,
   onAddTeamMember,
@@ -79,7 +77,7 @@ export function TeamSettingsModal({
             <h2 className="font-serif text-lg font-semibold text-[#2A1F1A]">
               Team Directory &amp; Settings
             </h2>
-            <p className="text-xs text-[#6C5A4E]">Signed in as {userEmail}</p>
+            <p className="text-xs text-[#6C5A4E]">Saved automatically in this browser</p>
           </div>
           <button
             type="button"
@@ -190,7 +188,7 @@ export function TeamSettingsModal({
           <div className="pt-4 border-t border-[#E4D5C3]/70 space-y-2.5">
             <div className="text-xs font-semibold text-[#6C5A4E]">Workspace Data</div>
             <p className="text-xs text-[#6C5A4E]">
-              All records are stored in Cloud Firestore. Use the action below to delete all saved projects.
+              All records are saved locally in your browser storage. Export an Excel report anytime for backup, or clear saved projects below.
             </p>
             {confirmClear ? (
               <div className="flex items-center gap-2 pt-1">

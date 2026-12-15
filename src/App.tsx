@@ -4,14 +4,12 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   BarChart3,
   Download,
   FileSpreadsheet,
   FolderKanban,
   LayoutGrid,
-  LogOut,
   Menu,
   Plus,
   Search,
@@ -24,11 +22,9 @@ import { BrandMark } from './components/BrandMark';
 import { BusinessEvaluation } from './components/BusinessEvaluation';
 import { ExcelImportModal } from './components/ExcelImportModal';
 import { KanbanBoard } from './components/KanbanBoard';
-import { LoginScreen } from './components/LoginScreen';
 import { ProjectDrawer } from './components/ProjectDrawer';
 import { ProjectTable } from './components/ProjectTable';
 import { TeamSettingsModal } from './components/TeamSettingsModal';
-import { auth, logOut } from './lib/firebase';
 import {
   addTeamMemberApi,
   bulkImportProjectsApi,
@@ -57,13 +53,10 @@ import {
 import {
   computeProjectMetrics,
   generateNextProjectId,
-  getInitials,
 } from './utils/formatters';
 
 export default function App() {
-  const [authReady, setAuthReady] = useState(false);
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceLoading, setWorkspaceLoading] = useState(true);
   const [workspaceError, setWorkspaceError] = useState('');
 
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -96,42 +89,29 @@ export default function App() {
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setAuthUser(user);
-      setAuthReady(true);
-      if (!user) {
-        setProjects([]);
-        setTeamMembers([]);
-        setEventTypes([...DEFAULT_EVENT_TYPES]);
-        setWorkspaceError('');
-        return;
-      }
-
+    let active = true;
+    (async () => {
       setWorkspaceLoading(true);
       setWorkspaceError('');
       try {
         const data = await fetchWorkspace();
+        if (!active) return;
         setProjects(data.projects);
         setTeamMembers(data.teamMembers);
         setEventTypes(data.eventTypes);
       } catch (err) {
-        const raw = err instanceof Error ? err.message : 'Unable to load workspace from Firebase.';
-        try {
-          const parsed = JSON.parse(raw) as { error?: string };
-          setWorkspaceError(parsed?.error || raw);
-        } catch {
-          setWorkspaceError(raw);
-        }
+        if (!active) return;
+        setWorkspaceError(
+          err instanceof Error ? err.message : 'Unable to load saved workspace data.',
+        );
       } finally {
-        setWorkspaceLoading(false);
+        if (active) setWorkspaceLoading(false);
       }
-    });
-    return () => unsub();
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
-
-  const handleLogout = async () => {
-    await logOut();
-  };
 
   const handleOpenCreate = () => {
     setEditingProject(null);
@@ -225,7 +205,7 @@ export default function App() {
         byId.set(s.id, s);
       }
       setProjects(Array.from(byId.values()));
-      showToast(`Imported ${savedRows.length} projects to Firebase.`);
+      showToast(`Imported ${savedRows.length} projects.`);
     } catch (err) {
       setWorkspaceError(err instanceof Error ? err.message : 'Failed to import projects.');
     }
@@ -257,7 +237,7 @@ export default function App() {
     try {
       await clearAllProjectsApi();
       setProjects([]);
-      showToast('All projects cleared from Firebase.');
+      showToast('All saved projects cleared.');
     } catch (err) {
       setWorkspaceError(err instanceof Error ? err.message : 'Failed to clear projects.');
     }
@@ -287,21 +267,6 @@ export default function App() {
   }, [projects, searchQuery, memberFilter, eventTypeFilter, paymentFilter]);
 
   const nextProjectId = useMemo(() => generateNextProjectId(projects), [projects]);
-
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-[#F5ECE0] flex items-center justify-center text-sm text-[#6C5A4E]">
-        Loading Atlas Trails...
-      </div>
-    );
-  }
-
-  if (!authUser) {
-    return <LoginScreen />;
-  }
-
-  const userDisplay = authUser.displayName || authUser.email || 'Workspace User';
-  const userInitials = getInitials(userDisplay);
 
   const SidebarContent = () => (
     <div className="h-full flex flex-col justify-between bg-[#FFFDF9] border-r border-[#E4D5C3]">
@@ -392,39 +357,24 @@ export default function App() {
         </div>
       </div>
 
-      {/* Signed-in Profile Footer */}
-      <div className="p-4 border-t border-[#E4D5C3]/80 bg-[#F5ECE0]/45 space-y-3">
-        <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-semibold text-[#FFFDF9] bg-[#8E352E] shrink-0">
-            {userInitials}
-          </span>
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-[#2A1F1A] truncate">
-              {userDisplay}
-            </div>
-            <div className="text-[11px] text-[#6C5A4E] truncate">
-              {authUser.email}
-            </div>
+      {/* Workspace Footer */}
+      <div className="p-4 border-t border-[#E4D5C3]/80 bg-[#F5ECE0]/45 space-y-2.5">
+        <div>
+          <div className="text-xs font-semibold text-[#2A1F1A]">
+            Operations Workspace
+          </div>
+          <div className="text-[11px] text-[#6C5A4E]">
+            Changes save automatically
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setSettingsModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6C5A4E] hover:text-[#2A1F1A] cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Team &amp; Data</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E352E] hover:text-[#9E2A2B] cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSettingsModalOpen(true)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8E352E] hover:text-[#C45D28] cursor-pointer"
+        >
+          <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Team &amp; Data</span>
+        </button>
       </div>
     </div>
   );
@@ -723,7 +673,6 @@ export default function App() {
 
       <TeamSettingsModal
         isOpen={settingsModalOpen}
-        userEmail={authUser.email || userDisplay}
         teamMembers={teamMembers}
         onClose={() => setSettingsModalOpen(false)}
         onAddTeamMember={handleAddTeamMember}
