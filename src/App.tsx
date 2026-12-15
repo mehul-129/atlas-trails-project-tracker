@@ -115,11 +115,13 @@ export default function App() {
         setTeamMembers(data.teamMembers);
         setEventTypes(data.eventTypes);
       } catch (err) {
-        setWorkspaceError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to load workspace from database.',
-        );
+        const raw = err instanceof Error ? err.message : 'Unable to load workspace from Firebase.';
+        try {
+          const parsed = JSON.parse(raw) as { error?: string };
+          setWorkspaceError(parsed?.error || raw);
+        } catch {
+          setWorkspaceError(raw);
+        }
       } finally {
         setWorkspaceLoading(false);
       }
@@ -223,7 +225,7 @@ export default function App() {
         byId.set(s.id, s);
       }
       setProjects(Array.from(byId.values()));
-      showToast(`Imported ${savedRows.length} projects to PostgreSQL.`);
+      showToast(`Imported ${savedRows.length} projects to Firebase.`);
     } catch (err) {
       setWorkspaceError(err instanceof Error ? err.message : 'Failed to import projects.');
     }
@@ -255,7 +257,7 @@ export default function App() {
     try {
       await clearAllProjectsApi();
       setProjects([]);
-      showToast('All projects cleared from PostgreSQL.');
+      showToast('All projects cleared from Firebase.');
     } catch (err) {
       setWorkspaceError(err instanceof Error ? err.message : 'Failed to clear projects.');
     }

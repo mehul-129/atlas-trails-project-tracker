@@ -22,7 +22,7 @@ function formatAuthError(err: unknown): string {
     case 'auth/cancelled-popup-request':
       return 'The Google sign-in window closed before completing. If your browser or embedded preview is blocking popups/third-party cookies, open the app in a new tab below and sign in there.';
     case 'auth/unauthorized-domain':
-      return `This domain (${host}) is not authorized for Firebase sign-in. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`;
+      return `This domain (${host}) is not authorized for Firebase sign-in. Open Firebase Console → Authentication → Settings → Authorized domains and add "${host}" (including your Netlify domain if deployed on Netlify).`;
     case 'auth/operation-not-allowed':
       return 'Google Sign-In is not enabled for this Firebase project. Enable the Google provider in Firebase Console → Authentication → Sign-in method.';
     case 'auth/network-request-failed':
@@ -107,7 +107,7 @@ export function LoginScreen() {
               Every journey, milestone, and margin in clear view.
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-[#F5ECE0]/85 max-w-md">
-              Manage Corporate Events, Corporate Gifting, Flights Booking, Hotel Booking, and Online Orders in a dedicated PostgreSQL ledger.
+              Manage Corporate Events, Corporate Gifting, Flights Booking, Hotel Booking, and Online Orders with real-time Firebase cloud persistence.
             </p>
           </div>
 
@@ -160,7 +160,7 @@ export function LoginScreen() {
               <div className="p-4 rounded-lg bg-[#F5ECE0]/60 border border-[#E4D5C3] flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-[#2E6F40] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-xs text-[#2A1F1A] leading-relaxed">
-                  Your projects, team directory, and Excel imports are stored securely in your dedicated Cloud SQL PostgreSQL workspace and scoped to your verified account.
+                  Your projects, team directory, and Excel imports are stored securely in Cloud Firestore and scoped to your verified Google account across any web host including Netlify.
                 </div>
               </div>
 
@@ -210,7 +210,7 @@ export function LoginScreen() {
 
           <div className="mt-8 pt-4 border-t border-[#E4D5C3]/70 flex items-center justify-between text-xs text-[#6C5A4E]">
             <span>Verified Google Sign-In</span>
-            <span>PostgreSQL persistence</span>
+            <span>Firebase Firestore sync</span>
           </div>
         </section>
       </main>

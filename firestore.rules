@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data, userId) {
+      return data.keys().hasAll(['userId', 'customEventTypes', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'customEventTypes', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.customEventTypes is list
+        && data.customEventTypes.size() <= 40
+        && (data.customEventTypes.size() == 0 || data.customEventTypes[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data, userId, memberId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'fullName', 'role', 'initials', 'email', 'badgeColor', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'fullName', 'role', 'initials', 'email', 'badgeColor', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == memberId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.role is string && data.role.size() <= 100
+        && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 8
+        && data.email is string && data.email.size() <= 254
+        && data.badgeColor is string && data.badgeColor.size() >= 4 && data.badgeColor.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'name', 'clientName', 'companyName', 'clientPhone', 'clientEmail',
+          'eventType', 'city', 'venue', 'travelNotes', 'startDate', 'endDate', 'stage',
+          'milestones', 'assignedMembers', 'leadOwner', 'totalAmount', 'advanceReceived',
+          'estimatedCost', 'actualCost', 'paymentDueDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'name', 'clientName', 'companyName', 'clientPhone', 'clientEmail',
+          'eventType', 'city', 'venue', 'travelNotes', 'startDate', 'endDate', 'stage',
+          'milestones', 'assignedMembers', 'leadOwner', 'totalAmount', 'advanceReceived',
+          'estimatedCost', 'actualCost', 'paymentDueDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.clientName is string && data.clientName.size() <= 160
+        && data.companyName is string && data.companyName.size() <= 160
+        && data.clientPhone is string && data.clientPhone.size() <= 40
+        && data.clientEmail is string && data.clientEmail.size() <= 254
+        && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 80
+        && data.city is string && data.city.size() <= 120
+        && data.venue is string && data.venue.size() <= 200
+        && data.travelNotes is string && data.travelNotes.size() <= 2000
+        && data.startDate is string && data.startDate.size() <= 20
+        && data.endDate is string && data.endDate.size() <= 20
+        && data.stage in ['Upcoming', 'Ongoing', 'Completed', 'On Hold']
+        && data.milestones is list
+        && data.milestones.size() <= 30
+        && (data.milestones.size() == 0 || data.milestones[0] is map)
+        && data.assignedMembers is list
+        && data.assignedMembers.size() <= 25
+        && (data.assignedMembers.size() == 0 || data.assignedMembers[0] is string)
+        && data.leadOwner is string && data.leadOwner.size() <= 128
+        && isNonNegativeNumber(data.totalAmount)
+        && isNonNegativeNumber(data.advanceReceived)
+        && isNonNegativeNumber(data.estimatedCost)
+        && isNonNegativeNumber(data.actualCost)
+        && data.paymentDueDate is string && data.paymentDueDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isOwner(userId)
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isOwner(userId)
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customEventTypes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      }
+
+      match /teamMembers/{memberId} {
+        allow get: if isValidId(userId) && isValidId(memberId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(memberId)
+          && isOwner(userId)
+          && isValidTeamMember(incoming(), userId, memberId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(memberId) && isOwner(userId);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'clientName', 'companyName', 'clientPhone', 'clientEmail',
+              'eventType', 'city', 'venue', 'travelNotes', 'startDate', 'endDate', 'stage',
+              'milestones', 'assignedMembers', 'leadOwner', 'totalAmount', 'advanceReceived',
+              'estimatedCost', 'actualCost', 'paymentDueDate', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      }
+    }
+  }
+}

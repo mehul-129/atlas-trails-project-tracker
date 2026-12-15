@@ -3,6 +3,7 @@
   "appId": "1:1013453951839:web:85f317c0bf78a1381c5cea",
   "apiKey": "AIzaSyDUzA6BVlGZaUf7XwsaJeP2DHbMM7Oj14g",
   "authDomain": "sustained-cosine-tldf2.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-atlastrailsproje-d9444269-1731-4d8a-be31-4c76ec1c0e2d",
   "storageBucket": "sustained-cosine-tldf2.firebasestorage.app",
   "messagingSenderId": "1013453951839",
   "measurementId": "",

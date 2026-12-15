@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace owner profile stored privately per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the workspace owner",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "User-scoped workspace preferences such as custom event types.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "customEventTypes": {
+          "type": "array",
+          "description": "List of event types configured for the workspace"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["userId", "customEventTypes", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Team member record scoped to a workspace owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique team member identifier",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Short display name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full team member name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Team member role",
+          "maxLength": 100
+        },
+        "initials": {
+          "type": "string",
+          "description": "Avatar initials",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "email": {
+          "type": "string",
+          "description": "Team member contact email",
+          "maxLength": 254
+        },
+        "badgeColor": {
+          "type": "string",
+          "description": "Hex color code for team member badge",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "fullName",
+        "role",
+        "initials",
+        "email",
+        "badgeColor",
+        "createdAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Project or event operations record scoped to a workspace owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Project code (e.g. AT-PRJ-001)",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Project or event title",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Primary client contact name",
+          "maxLength": 160
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Client company name",
+          "maxLength": 160
+        },
+        "clientPhone": {
+          "type": "string",
+          "description": "Client phone number",
+          "maxLength": 40
+        },
+        "clientEmail": {
+          "type": "string",
+          "description": "Client email address",
+          "maxLength": 254
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Event or project category",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "Destination city",
+          "maxLength": 120
+        },
+        "venue": {
+          "type": "string",
+          "description": "Venue or location",
+          "maxLength": 200
+        },
+        "travelNotes": {
+          "type": "string",
+          "description": "Travel and on-site notes",
+          "maxLength": 2000
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Start date YYYY-MM-DD",
+          "maxLength": 20
+        },
+        "endDate": {
+          "type": "string",
+          "description": "End date YYYY-MM-DD",
+          "maxLength": 20
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["Upcoming", "Ongoing", "Completed", "On Hold"],
+          "description": "Current pipeline stage"
+        },
+        "milestones": {
+          "type": "array",
+          "description": "Bounded checklist of project milestones"
+        },
+        "assignedMembers": {
+          "type": "array",
+          "description": "Bounded list of assigned team member IDs"
+        },
+        "leadOwner": {
+          "type": "string",
+          "description": "Lead team member ID or empty string",
+          "maxLength": 128
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total deal amount in INR"
+        },
+        "advanceReceived": {
+          "type": "number",
+          "description": "Advance received from client in INR"
+        },
+        "estimatedCost": {
+          "type": "number",
+          "description": "Estimated delivery cost in INR"
+        },
+        "actualCost": {
+          "type": "number",
+          "description": "Actual incurred cost in INR"
+        },
+        "paymentDueDate": {
+          "type": "string",
+          "description": "Balance due date YYYY-MM-DD",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "clientName",
+        "companyName",
+        "clientPhone",
+        "clientEmail",
+        "eventType",
+        "city",
+        "venue",
+        "travelNotes",
+        "startDate",
+        "endDate",
+        "stage",
+        "milestones",
+        "assignedMembers",
+        "leadOwner",
+        "totalAmount",
+        "advanceReceived",
+        "estimatedCost",
+        "actualCost",
+        "paymentDueDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace preferences such as custom event types."
+    },
+    "/users/{userId}/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Team member directory scoped to the workspace owner."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Project and event operations records owned by the user."
+    }
+  }
+}

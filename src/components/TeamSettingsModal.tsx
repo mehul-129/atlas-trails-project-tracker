@@ -190,7 +190,7 @@ export function TeamSettingsModal({
           <div className="pt-4 border-t border-[#E4D5C3]/70 space-y-2.5">
             <div className="text-xs font-semibold text-[#6C5A4E]">Workspace Data</div>
             <p className="text-xs text-[#6C5A4E]">
-              All records are stored in your PostgreSQL database. Use the action below to delete all saved projects.
+              All records are stored in Cloud Firestore. Use the action below to delete all saved projects.
             </p>
             {confirmClear ? (
               <div className="flex items-center gap-2 pt-1">
